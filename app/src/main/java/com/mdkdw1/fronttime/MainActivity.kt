@@ -34,7 +34,6 @@ import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -44,7 +43,6 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var progress: ProgressBar
-    private lateinit var swipe: SwipeRefreshLayout
     private lateinit var errorView: LinearLayout
     private lateinit var errorDetail: TextView
 
@@ -139,10 +137,6 @@ class MainActivity : AppCompatActivity() {
                 errorView.visibility = View.GONE
             }
 
-            override fun onPageFinished(view: WebView?, url: String?) {
-                swipe.isRefreshing = false
-            }
-
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                 if (request?.isForMainFrame == true) {
                     showError("오류 코드 ${error?.errorCode ?: "?"}")
@@ -185,14 +179,9 @@ class MainActivity : AppCompatActivity() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
 
         webView = WebView(this)
-        swipe = SwipeRefreshLayout(this).apply {
-            addView(webView, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            setOnRefreshListener {
-                errorView.visibility = View.GONE
-                webView.reload()
-            }
-        }
-        root.addView(swipe, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // v1.02: 당겨서 내리기(pull-down) 제스처 제거 — SwipeRefreshLayout 을 쓰지 않고 웹뷰를 바로 넣는다.
+        // (당겨서 새로고침이 페이지를 다시 불러와 화면이 초기 상태로 되돌아가던 문제)
+        root.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -245,7 +234,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun showError(detail: String) {
         progress.visibility = View.GONE
-        swipe.isRefreshing = false
         errorDetail.text = detail
         errorView.visibility = View.VISIBLE
     }
@@ -291,9 +279,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun currentVersion(): String = try {
-        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.01"
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.02"
     } catch (_: Exception) {
-        "1.01"
+        "1.02"
     }
 
     private fun canInstallPackages(): Boolean =
